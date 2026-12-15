@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Helmet Lab · YOLOv8</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#19352f;font:15px system-ui}main{max-width:1080px;margin:auto;padding:22px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #ccd6ca;padding-bottom:15px}strong{font-size:20px}em{background:#ffca50;padding:3px 9px;border-radius:6px;font-style:normal}small,p{color:#53665e;line-height:1.55}h1{font-size:clamp(27px,4vw,42px);letter-spacing:-1.4px;margin:25px 0 16px}section{display:grid;grid-template-columns:1.75fr 1fr;gap:16px}article,aside{background:white;border:1px solid #dae0d8;border-radius:17px;padding:18px;min-width:0}figure{margin:0;background:#10241f;border-radius:11px;overflow:hidden}canvas{display:block;width:100%;height:clamp(235px,35vw,400px);object-fit:contain}figcaption{padding:13px;color:white;font-size:13px}button,select,.file{font:inherit;font-weight:600;border:1px solid #ced9cf;color:inherit;background:white;border-radius:10px;padding:11px;cursor:pointer}button:hover,.file:hover{background:#edf2e8}button:disabled{opacity:.5;cursor:wait}aside>*{width:100%;margin-bottom:11px}aside button{background:#155948;color:white;border:none}aside button:hover{background:#22473f}#bench,#bench:hover{background:#ffca50;color:#17352b}input{accent-color:#155948}h2{font-size:19px;margin:0}article{margin-top:16px}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}th,td{padding:12px 9px;border-bottom:1px solid #e2e7df}th{font-size:12px;color:#53665e}td:first-child,th:first-child{text-align:left}tr.active{background:#edf6ec}#msg{overflow-wrap:anywhere} @media(max-width:720px){section{grid-template-columns:1fr}main{padding:12px}aside,article{padding:12px}}
+</style>
+<main><header><strong><em>H</em> Helmet Lab</strong><small>YOLOv8 · ONNX FP32 · CPU / WASM</small></header>
+<h1>Nhận diện mũ bảo hộ</h1>
+<section><div><figure><canvas id="view"></canvas><figcaption class="row"><span style="color:#62ebc3">● Có mũ</span><span style="color:#ffad85">● Không mũ</span><span id="count">Ảnh mẫu</span></figcaption></figure>
+<p class="row"><label class="file">Chọn ảnh / video<input hidden type="file" accept="image/*,video/*" id="pick"></label><button id="sample">Ảnh mẫu</button><button id="stop" disabled>Dừng</button></p></div>
+<aside><h2>Cấu hình thử nghiệm</h2><select id="model" aria-label="Mô hình"></select>
+<label class="row">Confidence <b id="value">0.25</b></label><input type="range" id="conf" min=".05" max=".95" step=".05" value=".25">
+<button id="run">Nhận diện</button><button id="bench">Benchmark cả 6 model</button>
+<progress id="progress" max="3000" value="0"></progress><small>5 vòng luân phiên · 20 lượt khởi động + 100 lượt đo mỗi model mỗi vòng. Giữ tab mở. Video dùng cùng 100 mốc thời gian. IoU 0,45.</small><p id="msg" role="status">Chọn ảnh hoặc dùng ảnh mẫu để bắt đầu.</p></aside></section>
+<article><div class="row"><h2>So sánh hiệu năng</h2><button id="save" disabled>CSV tổng hợp</button><button id="raw" disabled>CSV từng frame</button></div>
+<div style="overflow:auto"><table><thead><tr><th>Model</th><th>MiB</th><th>mAP50–95</th><th>Recall head</th><th>Vòng</th><th>ONNX ms</th><th>TB ms</th><th>Tổng ms</th><th>p95 ms</th><th>SD ms</th><th>FPS</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>mAP và recall lấy từ validation PyTorch. TB, p95 và độ lệch chuẩn mẫu (SD) tính trên tổng thời gian mỗi frame. FPS = 1000 / TB (ms). Thời gian đo trên thiết bị này. ONNX và tổng dùng trung vị. Tổng và FPS tính từ tiền xử lý đến hết NMS, loại thời gian tải model, đọc video và vẽ.</p></article></main>
+<script>
+const simd = typeof WebAssembly !== 'undefined' && WebAssembly.validate(Uint8Array.of(
+  0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11))
+const version = simd ? '1.22.0' : '1.17.3'
+const base = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@'+version+'/dist/'
+const backend = 'wasm-1-'+(simd?'simd':'scalar')+'-'+version
+document.querySelector('header small').textContent='CPU · '+backend
+const lib=document.createElement('script')
+lib.src=base+'ort.min.js'
+lib.onload=()=>{
+ ort.env.wasm.numThreads=1
+ ort.env.wasm.wasmPaths=base
+ if(!simd)ort.env.wasm.simd=false
+ const app=document.createElement('script')
+ app.src='app.js?v=3'
+ document.body.appendChild(app)
+}
+lib.onerror=()=>document.getElementById('msg').textContent='Lỗi tải ONNX Runtime '+version
+document.head.appendChild(lib)
+</script></html>
+
